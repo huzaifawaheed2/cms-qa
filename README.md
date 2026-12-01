@@ -3,9 +3,10 @@
 ### Enterprise Release Quality Assurance & Test Artifacts Repository
 
 [![QA Status](https://img.shields.io/badge/QA%20Status-In%20Progress-0052CC.svg)](#)
+[![Test Execution](https://img.shields.io/badge/Test%20Cases-30%20Executed%20%7C%2080%25%20Pass-brightgreen.svg)](#)
+[![Defects Logged](https://img.shields.io/badge/Open%20Defects-9%20Verified%20Bugs-red.svg)](#)
 [![UI Stand-In](https://img.shields.io/badge/UI%20Stand--In-Sauce%20Demo-EA4335.svg)](https://www.saucedemo.com/)
 [![API Stand-In](https://img.shields.io/badge/API%20Stand--In-Restful%20Booker-6BA539.svg)](https://restful-booker.herokuapp.com/apidoc/index.html)
-[![Methodology](https://img.shields.io/badge/Methodology-Risk--Based%20Testing-4285F4.svg)](#)
 
 ---
 
@@ -26,10 +27,13 @@ This structured framework replaces ad-hoc testing with a repeatable, risk-govern
 
 ```text
 cms-qa/
-├── docs/                                                 # Quality Assurance documentation & deliverables
-│   └── CMS_Release_Test_Strategy_and_Risk_Map.pdf        # Release risk assessment matrix & scope strategy
-├── .gitignore                                            # Repository exclusion rules
-└── README.md                                             # Repository documentation & QA tracking
+├── docs/                                                       # Quality Assurance documentation & deliverables
+│   └── CMS_Release_Test_Strategy_and_Risk_Map.pdf              # Release risk assessment matrix & scope strategy
+├── test-cases/                                                 # Executable test suite & defect evidence
+│   ├── CMS_Release_Test_Suite.xlsx                             # 4-tab workbook (Dashboard, 30 Test Cases, RTM, Bug Log)
+│   └── Evidence/                                               # Visual screenshots & DevTools proofs (BUG_001 - BUG_009)
+├── .gitignore                                                  # Repository exclusion rules
+└── README.md                                                   # Repository documentation & QA overview
 ```
 
 ---
@@ -46,10 +50,39 @@ The foundational risk strategy is documented in [`docs/CMS_Release_Test_Strategy
 
 ---
 
+## Executable Test Suite & Defect Analysis
+
+All **30 structured test cases** (covering positive, negative, boundary, security, and fault-profile workflows) were executed live against Sauce Demo and documented in [`test-cases/CMS_Release_Test_Suite.xlsx`](./test-cases/CMS_Release_Test_Suite.xlsx).
+
+|  Risk ID   | CMS High-Risk Module          | Total Cases | Passed | Failed | Pass Rate |
+| :--------: | :---------------------------- | :---------: | :----: | :----: | :-------: |
+| **RSK-01** | Patient Admission & Treatment |     12      |   8    |   4    |   66.7%   |
+| **RSK-02** | Medical Billing & Discharge   |     10      |   8    |   2    |   80.0%   |
+| **RSK-03** | Staff Authentication & Access |      8      |   8    |   0    |  100.0%   |
+| **TOTAL**  | **All High-Risk Modules**     |   **30**    | **24** | **6**  | **80.0%** |
+
+### Verified Defect Inventory (IEEE 829 Standard)
+
+_(Note: `problem_user`, `performance_glitch_user`, and `error_user` are utilized as Sauce Demo fault-simulation profiles to evaluate UI regressions, latency handling, and runtime crash resilience.)_
+
+|   Bug ID    |   Linked TC   |   Severity   | Priority | Defect Summary & Observed Impact                                                                                                                                                  | Status |                                        Visual Evidence                                         |
+| :---------: | :-----------: | :----------: | :------: | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----: | :--------------------------------------------------------------------------------------------: |
+| **BUG_001** | `TC_ADM_001`  |   **Low**    |    P4    | **Developer Syntax Exposure:** Raw code syntax (`Test.allTheThings()`, `carry.allTheThings()`) exposed in catalog copy alongside garment mismatch.                                | `OPEN` |      [`BUG_001.png`](./test-cases/Evidence/BUG_001_Developer_Syntax_In_Catalog_Copy.png)       |
+| **BUG_002** | `TC_ADM_008`  |  **Medium**  |    P3    | **Stale UI Button State:** `Reset App State` clears the cart badge but leaves `Remove` buttons stuck on catalog items.                                                            | `OPEN` |     [`BUG_002.png`](./test-cases/Evidence/BUG_002_Reset_App_State_Stale_Remove_Button.png)     |
+| **BUG_003** | `TC_ADM_010`  | **Critical** |    P1    | **Empty Cart Checkout Allowed:** System allows navigation to Checkout with 0 items instead of blocking a `$0.00` order.                                                           | `OPEN` |         [`BUG_003.png`](./test-cases/Evidence/BUG_003_Empty_Cart_Allows_Checkout.png)          |
+| **BUG_004** | `TC_ADM_011`  |   **High**   |    P2    | **Broken Product Images (`problem_user`):** All 6 catalog items render the same incorrect placeholder dog image.                                                                  | `OPEN` |     [`BUG_004.png`](./test-cases/Evidence/BUG_004_Problem_User_Broken_Product_Images.png)      |
+| **BUG_005** | `TC_ADM_011`  |   **High**   |    P2    | **Cart Control Failure (`problem_user`):** Added items remain stuck on `Remove`, while Bolt T-Shirt, Fleece Jacket, and Red T-Shirt ignore `Add to cart`.                         | `OPEN` |    [`BUG_005.png`](./test-cases/Evidence/BUG_005_Problem_User_Cart_Add_Remove_Failure.png)     |
+| **BUG_006** | `TC_ADM_011`  |  **Medium**  |    P3    | **Catalog Sort Failure (`problem_user`):** Selecting sort options fails to apply and snaps back to `Name (A to Z)`.                                                               | `OPEN` |     [`BUG_006.png`](./test-cases/Evidence/BUG_006_Problem_User_Sort_Dropdown_Failure.png)      |
+| **BUG_007** | `TC_ADM_012`  |  **Medium**  |    P3    | **Severe Login JS Freeze (`performance_glitch_user`):** DevTools trace measured `5,014.9 ms` UI freeze (`5,017 ms` Scripting / `0 ms` Loading).                                   | `OPEN` |       [`BUG_007.png`](./test-cases/Evidence/BUG_007_Performance_Glitch_Login_Delay.png)        |
+| **BUG_008** | `TC_BILL_007` |   **High**   |    P2    | **Missing Input Sanitization:** Billing Step 1 accepts whitespace-only First Name (`'   '`) and invalid symbols (`@#$%`, `ABC!!`).                                                | `OPEN` | [`BUG_008.png`](./test-cases/Evidence/BUG_008_Billing_Form_Accepts_Whitespace_And_Symbols.png) |
+| **BUG_009** | `TC_BILL_010` | **Critical** |    P1    | **Fatal JS Crash Blocking Checkout (`error_user`):** Typing in `Last Name` throws `Uncaught TypeError: Cannot read properties of undefined (reading 'value')`, blocking checkout. | `OPEN` |     [`BUG_009.png`](./test-cases/Evidence/BUG_009_Error_User_LastName_Input_JS_Crash.png)      |
+
+---
+
 ## QA Engineering Milestones & Deliverables
 
 - [x] **Release Test Strategy & Risk Map:** CMS workflow mapping, RPN risk matrix, and explicit In-Scope / Out-of-Scope boundaries
-- [ ] **Executable Test Case Suite:** Structured test suite covering high-risk positive and critical edge-case workflows _(In Progress)_
+- [x] **Executable Test Case Suite & Defect Execution:** 30 live-executed test cases (80.0% pass rate), bidirectional RTM, and 9 verified defects with visual evidence
 - [ ] **API Validation & Evidence Report:** Positive and negative CRUD API validation via Postman on Restful Booker _(Upcoming)_
 - [ ] **Regression Suite & Release Quality Report:** Risk-based regression execution and final Ship / Do Not Ship quality verdict _(Upcoming)_
 
