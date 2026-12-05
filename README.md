@@ -3,8 +3,9 @@
 ### Enterprise Release Quality Assurance & Test Artifacts Repository
 
 [![QA Status](https://img.shields.io/badge/QA%20Status-In%20Progress-0052CC.svg)](#)
-[![Test Execution](https://img.shields.io/badge/Test%20Cases-30%20Executed%20%7C%2080%25%20Pass-brightgreen.svg)](#)
-[![Defects Logged](https://img.shields.io/badge/Open%20Defects-9%20Verified%20Bugs-red.svg)](#)
+[![UI Tests](https://img.shields.io/badge/UI%20Tests-30%20Executed%20%7C%2080%25%20Pass-brightgreen.svg)](#)
+[![API Tests](https://img.shields.io/badge/API%20Tests-15%20Executed%20%7C%2080%25%20Pass-brightgreen.svg)](#)
+[![Open Defects](https://img.shields.io/badge/Open%20Defects-9%20UI%20%2B%203%20API%20Bugs-red.svg)](#)
 [![UI Stand-In](https://img.shields.io/badge/UI%20Stand--In-Sauce%20Demo-EA4335.svg)](https://www.saucedemo.com/)
 [![API Stand-In](https://img.shields.io/badge/API%20Stand--In-Restful%20Booker-6BA539.svg)](https://restful-booker.herokuapp.com/apidoc/index.html)
 
@@ -27,13 +28,18 @@ This structured framework replaces ad-hoc testing with a repeatable, risk-govern
 
 ```text
 cms-qa/
-├── docs/                                                       # Quality Assurance documentation & deliverables
-│   └── CMS_Release_Test_Strategy_and_Risk_Map.pdf              # Release risk assessment matrix & scope strategy
-├── test-cases/                                                 # Executable test suite & defect evidence
-│   ├── CMS_Release_Test_Suite.xlsx                             # 4-tab workbook (Dashboard, 30 Test Cases, RTM, Bug Log)
-│   └── Evidence/                                               # Visual screenshots & DevTools proofs (BUG_001 - BUG_009)
-├── .gitignore                                                  # Repository exclusion rules
-└── README.md                                                   # Repository documentation & QA overview
+├── api-testing/                                                 # Postman API suite, evidence & verification report
+│   ├── CMS_API_Test_Report_and_Evidence.pdf                     # 19-page API report with request/response evidence
+│   ├── CMS Admissions & Billing API Suite.postman_collection.json # 15 automated CRUD, negative & security tests
+│   ├── CMS - Restful Booker Env.postman_environment.json        # Sanitized Postman environment template
+│   └── Evidence/                                                # Runner summaries, 15 test cases & 3 bug proofs
+├── docs/                                                        # Quality Assurance documentation & deliverables
+│   └── CMS_Release_Test_Strategy_and_Risk_Map.pdf               # Release risk assessment matrix & scope strategy
+├── test-cases/                                                  # Executable test suite & defect evidence
+│   ├── CMS_Release_Test_Suite.xlsx                              # 4-tab workbook (Dashboard, 30 Test Cases, RTM, Bug Log)
+│   └── Evidence/                                                # Visual screenshots & DevTools proofs (BUG_001 - BUG_009)
+├── .gitignore                                                   # Repository exclusion rules
+└── README.md                                                    # Repository documentation & QA overview
 ```
 
 ---
@@ -79,11 +85,38 @@ _(Note: `problem_user`, `performance_glitch_user`, and `error_user` are utilized
 
 ---
 
+## API Testing & Backend Verification
+
+Automated backend verification for CMS Admissions & Billing workflows was performed using **Postman** against **Restful Booker** (`15` chained requests, `26` assertions; Collection Runner completed in `6s 131ms` at `309 ms` avg response time with `22/26` assertions passing). Full artifacts and evidence are stored in:
+- **PDF Report:** [`CMS_API_Test_Report_and_Evidence.pdf`](./api-testing/CMS_API_Test_Report_and_Evidence.pdf)
+- **Postman Collection:** [`CMS Admissions & Billing API Suite.postman_collection.json`](./api-testing/CMS%20Admissions%20%26%20Billing%20API%20Suite.postman_collection.json)
+- **Environment Template:** [`CMS - Restful Booker Env.postman_environment.json`](./api-testing/CMS%20-%20Restful%20Booker%20Env.postman_environment.json) _(Sanitized: `token` & `bookingId` left empty)_
+- **Runner Dashboards:** [`Collection_Runner_Summary.png`](./api-testing/Evidence/Collection_Runner_Summary.png) | [`Collection_Runner_Failed.png`](./api-testing/Evidence/Collection_Runner_Failed.png)
+
+| API Test Scope | Test IDs | Total Cases | Passed | Failed | Pass Rate |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Health & Authentication** | `API_01` – `API_03` | 3 | 2 | 1 | 66.7% |
+| **Patient Admission Create & Read** | `API_04` – `API_09` | 6 | 4 | 2 | 66.7% |
+| **Updates, Access Control (`403`) & Delete** | `API_10` – `API_15` | 6 | 6 | 0 | 100.0% |
+| **TOTAL** | **`API_01` – `API_15`** | **15** | **12** | **3** | **80.0%** |
+
+### Verified API Defects
+
+| Bug ID | Linked Test | Severity | Priority | Defect Summary & Observed Impact | Status | Visual Evidence |
+| :---: | :---: | :---: | :---: | :--- | :---: | :---: |
+| **API_BUG_01** | `API_03` | **Medium** | P3 | **Improper Auth Status Code:** Invalid password login returns HTTP `200 OK` (`{"reason": "Bad credentials"}`) instead of `401 Unauthorized` (no token issued). | `OPEN` | [`API_BUG_01.png`](./api-testing/Evidence/Bugs/API_BUG_01_Invalid_Login_Returns_200.png) |
+| **API_BUG_02** | `API_05` | **High** | P2 | **Unhandled Server Crash (`500`):** Omitting mandatory admission fields (`firstname`, `bookingdates`) crashes the server with `500 Internal Server Error` instead of returning `400 Bad Request`. | `OPEN` | [`API_BUG_02.png`](./api-testing/Evidence/Bugs/API_BUG_02_Missing_Fields_Returns_500_Crash.png) |
+| **API_BUG_03** | `API_06` | **Critical** | P1 | **Negative Billing Accepted (`RSK-02`):** Endpoint accepts `totalprice: -500`, returns `200 OK`, and persists a negative financial record instead of rejecting with `400 Bad Request`. | `OPEN` | [`API_BUG_03.png`](./api-testing/Evidence/Bugs/API_BUG_03_Negative_Price_Accepted.png) |
+
+_(Spec Observation: `GET /ping` and `DELETE /booking/:id` both return `201 Created` live vs. `Success 200` in `/apidoc`.)_
+
+---
+
 ## QA Engineering Milestones & Deliverables
 
 - [x] **Release Test Strategy & Risk Map:** CMS workflow mapping, RPN risk matrix, and explicit In-Scope / Out-of-Scope boundaries
 - [x] **Executable Test Case Suite & Defect Execution:** 30 live-executed test cases (80.0% pass rate), bidirectional RTM, and 9 verified defects with visual evidence
-- [ ] **API Validation & Evidence Report:** Positive and negative CRUD API validation via Postman on Restful Booker _(Upcoming)_
+- [x] **API Validation & Evidence Report:** 15 automated CRUD, validation, and security API tests via Postman on Restful Booker (80.0% pass rate, 3 backend defects logged)
 - [ ] **Regression Suite & Release Quality Report:** Risk-based regression execution and final Ship / Do Not Ship quality verdict _(Upcoming)_
 
 ---
